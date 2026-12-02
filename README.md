@@ -1,6 +1,4 @@
-# Petri World
 
-# Petri World
 
 <p align="center">
   <img src="assets/screenshots/homepage.png" alt="Petri World Homepage" width="900">
