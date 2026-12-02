@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#304d73">
+<title>Petri World — Virtual Microscopy Lab</title>
+<style>
+:root{color-scheme:light;--navy:#304d73;--navy-dark:#243d5f;--gold:#e0ae43;--page:#e9e8e2;--ink:#1e2a36;--muted:#526276;--line:#b8c4d2;--bar:#d8e1ec;--pale:#f3f5f8;--link:#0645ad}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 Arial,Helvetica,sans-serif}
+a{color:var(--link)}
+.site-head{min-height:44px;background:var(--navy);border-bottom:3px solid var(--gold);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:6px max(14px,calc((100vw - 1480px)/2));gap:16px}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.brand h1{font:700 27px/1 Georgia,'Times New Roman',serif;margin:0;letter-spacing:-.4px;color:#fff}.brand h1 span{color:#f2c35d}.brand small{font:13px Georgia,'Times New Roman',serif;color:#dce5f0}.head-note{font-size:12px;color:#f0f2f5}
+.crumb{padding:6px max(14px,calc((100vw - 1480px)/2));background:#fff;border-bottom:1px solid #c9cdd3;color:#4b5664;font-size:12px}
+.page{max-width:1480px;margin:0 auto;padding:10px 14px 28px}
+.intro{margin:0 0 10px}.intro h2{font:700 21px/1.2 Georgia,'Times New Roman',serif;color:#243b5b;margin:0 0 3px}.intro p{margin:0;color:#49586b;font-size:13px;max-width:100ch}
+.workspace{display:grid;grid-template-columns:270px minmax(0,1fr);gap:10px;align-items:start}
+.sidebar{min-width:0}.maincol{min-width:0}
+.panel,.tool-card{border:1px solid var(--line);background:#fff;margin:0 0 10px;border-radius:0;box-shadow:none;min-width:0}
+.panel-title,.tool-card h2{margin:0;padding:5px 8px;background:var(--bar);border-bottom:1px solid var(--line);font:700 14px/1.25 Georgia,'Times New Roman',serif;color:#203c60;letter-spacing:0;text-transform:none}.panel-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}.field-hint{font:11px Arial,Helvetica,sans-serif;font-weight:400;color:#526276}
+.panel-body{padding:9px}
+.stage{position:relative;display:block;width:100%;min-width:0;background:#c6d0ce;border:0;overflow:hidden}
+#world{display:block;width:100%;height:clamp(430px,66vh,720px);background:#c6d0ce;touch-action:none;cursor:grab;max-width:none}
+#world:active{cursor:grabbing}
+.clock{position:absolute;left:9px;top:8px;background:rgba(255,255,255,.88);border:1px solid #bdc8d0;padding:2px 6px;font:12px Arial,sans-serif;color:#25384a;pointer-events:none}
+.cap{position:absolute;left:9px;bottom:8px;max-width:calc(100% - 18px);font-size:12px;line-height:1.4;color:#172c40;background:rgba(255,255,255,.91);border:1px solid #c3ccd4;padding:5px 7px;pointer-events:none}
+button{font:13px Arial,Helvetica,sans-serif;color:#1d2937;background:linear-gradient(#fff,#e7e9ec);border:1px solid #aeb8c4;border-radius:2px;padding:4px 8px;cursor:pointer;box-shadow:inset 0 1px 0 #fff}
+button:hover{background:linear-gradient(#fff,#dce3ec);border-color:#71839a}
+button:active{background:#dce4ed}
+button[aria-pressed="true"]{background:#d1dce9;border-color:#718ba8;color:#1f3e62;font-weight:700}
+button:focus-visible,input:focus-visible{outline:2px solid #315d8e;outline-offset:2px}
+.btn-row{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}
+.control-group{border-bottom:1px solid #e0e4e8;padding:7px 0}.control-group:last-child{border-bottom:0;padding-bottom:0}
+.control-label{display:block;font-size:12px;font-weight:700;color:#42536a;margin-bottom:4px}
+.speed-buttons{display:flex;flex-wrap:wrap;gap:4px}
+.zoom-buttons{display:flex;gap:4px}
+.range-line{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;font-size:12px;margin:5px 0}.range-line input{width:100%;accent-color:#315d8e}.range-line output{min-width:45px;text-align:right;font-variant-numeric:tabular-nums}
+.count-grid{display:grid;grid-template-columns:1fr 1fr;border:1px solid #d6dce3;border-bottom:0;border-right:0}.count-grid span{padding:5px 6px;border-right:1px solid #d6dce3;border-bottom:1px solid #d6dce3;font-size:12px;color:#4b5b70}.count-grid b{display:block;font:bold 17px Georgia,'Times New Roman',serif;color:#1c2e45}
+.tool-card{padding:0}.tool-card p{padding:8px 9px 0;margin:0;color:#536276;font-size:12px}.tool-card .button-row,.tool-card .preset-row,.tool-card .control-line,.tool-card .toggle-list,.tool-card .inspector-empty,.tool-card .inspect-grid,.tool-card .event-list{margin-left:9px;margin-right:9px}.button-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;margin-bottom:8px}.button-row button.primary{background:#d4dfeb;border-color:#8095ac;color:#1e3c5e;font-weight:700}.preset-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;margin-bottom:8px}.preset-row button{font-size:12px;padding:4px 6px}
+.control-line{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;margin-top:8px;font-size:12px}.control-line input{grid-column:1/-1;width:100%;accent-color:#315d8e}.control-line output{font-weight:700}.toggle-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;margin-bottom:9px}.toggle-list label{display:flex;align-items:center;gap:6px;font-size:12px;color:#45566b}.toggle-list input{accent-color:#315d8e}
+.inspector-empty{padding:10px 0;color:#5a6878;font-size:12px}.inspect-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;margin-top:8px;margin-bottom:10px}.inspect-grid div{min-width:0}.inspect-grid dt{font-size:11px;color:#657487}.inspect-grid dd{margin:1px 0 0;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:#243951}
+.event-list{list-style:none;padding:0;margin-top:5px;margin-bottom:9px;max-height:180px;overflow:auto}.event-list li{display:grid;grid-template-columns:67px minmax(0,1fr);gap:7px;padding:5px 0;border-bottom:1px solid #e2e6eb;font-size:11.5px}.event-list time{color:#657487;font-variant-numeric:tabular-nums}.event-list .empty{display:block;color:#657487;border:0}
+.data{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,1fr);gap:10px;margin-top:10px;align-items:start}.data>div{border:1px solid var(--line);background:#fff;min-width:0}.data h2{font:700 14px/1.25 Georgia,'Times New Roman',serif;color:#203c60;background:var(--bar);border-bottom:1px solid var(--line);margin:0;padding:6px 8px}#chart{display:block;width:calc(100% - 16px);height:190px;margin:8px;background:#fff;border:1px solid #d3dbe4;aspect-ratio:auto}
+table{width:calc(100% - 16px);margin:8px;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:5px 7px;border:1px solid #d7dde5;font-weight:400}thead th{background:#f0f3f7;color:#536276;font-size:11px}tbody th{color:#253b55;font-weight:600;background:#f7f8fa}
+#cycline{margin:10px 0 0;background:#fff;border:1px solid var(--line);padding:7px 9px;color:#4b596b;font-size:12px}
+details{margin-top:10px;border:1px solid var(--line);background:#fff;font-size:13px}summary{cursor:pointer;font-weight:700;color:#203c60;background:var(--bar);padding:7px 9px}details ul{padding-left:25px;margin:8px 12px}details li{margin:5px 0}details p{margin:8px 12px}.fine{color:#5a6878;font-size:12px}
+@media(max-width:920px){.workspace{grid-template-columns:235px minmax(0,1fr)}#world{height:clamp(390px,62vh,650px)}.data{grid-template-columns:1fr}}
+@media(max-width:680px){.site-head{align-items:flex-start;flex-direction:column;gap:3px}.brand h1{font-size:24px}.page{padding:9px 9px 22px}.workspace{grid-template-columns:1fr}.maincol{order:-1}.sidebar{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sidebar>.panel,.sidebar>.tool-card{margin:0}.sidebar>.panel:first-child{grid-column:1/-1}#world{height:58vh;min-height:350px}.data{grid-template-columns:1fr}.intro h2{font-size:19px}}
+@media(max-width:420px){.sidebar{grid-template-columns:1fr}.sidebar>.panel:first-child{grid-column:auto}.brand{gap:7px}.brand small{font-size:12px}.count-grid span{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="site-head"><div class="brand"><h1>Petri<span>World</span></h1><small>the virtual microscopy laboratory</small></div><div class="head-note">BIOLOGY &nbsp;»&nbsp; PROTOZOA &nbsp;»&nbsp; AMOEBA CULTURE</div></div>
+<div class="crumb">Home » Biology » Microscopy » <strong>Petri World</strong></div>
+<div class="page">
+  <header class="intro"><h2>Amoeba culture slide</h2><p>Observe a simulated culture over time. Select a cell to inspect it, change the environment, and record population events. Model values are illustrative rather than calibrated measurements.</p></header>
+  <div class="workspace">
+    <aside class="sidebar" aria-label="Microscope and culture controls">
+      <section class="panel"><h3 class="panel-title">Microscope controls</h3><div class="panel-body">
+        <div class="control-group"><span class="control-label">Simulation</span><div class="btn-row"><button id="pause">Pause</button><button id="reset">New slide</button><button id="step">Step +1 min</button></div></div>
+        <div class="control-group"><span class="control-label">Time-lapse speed</span><div class="speed-buttons" id="speeds" role="group" aria-label="Time-lapse speed"><button data-r="60" aria-pressed="false">1 min/s</button><button data-r="300" aria-pressed="true">5 min/s</button><button data-r="1800" aria-pressed="false">30 min/s</button><button data-r="10800" aria-pressed="false">3 h/s</button></div></div>
+        <div class="control-group"><span class="control-label">Magnification / view</span><div class="zoom-buttons"><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button><button id="zfit">Fit slide</button></div></div>
+        <div class="control-group"><label class="control-label" for="temp">Temperature</label><div class="range-line"><input id="temp" type="range" min="12" max="25" step="1" value="20"><output id="tempv" for="temp">20 °C</output></div></div>
+      </div></section>
+      <section class="panel"><h3 class="panel-title">Culture population</h3><div class="panel-body"><div class="count-grid">
+        <span>Amoebae<b id="n-a">2</b></span><span>Prey<b id="n-p">0</b></span><span>Divisions<b id="n-d">0</b></span><span>Escaped prey<b id="n-e">0</b></span><span>Starved<b id="n-s">0</b></span><span>Latest generation<b id="n-g">0</b></span>
+      </div></div></section>
+      <section class="tool-card"><h2>Culture management</h2><p>Add organisms or load a different starting culture.</p><div class="button-row"><button id="add-algae" class="primary">+ Add algae</button><button id="add-swimmer">+ Add swimmer</button><button id="add-cell">+ Add amoeba</button></div><p><strong>Starting culture</strong></p><div class="preset-row" role="group" aria-label="Culture presets"><button data-preset="sparse" aria-pressed="false">Sparse</button><button data-preset="balanced" aria-pressed="true">Balanced</button><button data-preset="feeding" aria-pressed="false">Feeding</button><button data-preset="crowded" aria-pressed="false">Crowded</button></div><div class="button-row"><button id="export-data">Export CSV</button></div></section>
+      <section class="tool-card"><h2>Environment &amp; display</h2><p>Change food replenishment and visibility.</p><div class="control-line"><label for="food-rate">Food replenishment</label><output id="food-rate-v">100%</output><input id="food-rate" type="range" min="0" max="200" step="10" value="100"></div><div class="toggle-list"><label><input id="show-food" type="checkbox" checked> Show prey</label><label><input id="show-trails" type="checkbox"> Track cell paths</label></div></section>
+      <section class="tool-card"><h2>Cell inspector</h2><div id="inspector" class="inspector-empty">Select an amoeba on the slide to inspect its state, size, age, and traits.</div><div class="button-row"><button id="focus-selected">Focus selected</button><button id="clear-selected">Clear selection</button></div></section>
+      <section class="tool-card"><h2>Observation log</h2><p>Recent events in this simulation.</p><ul class="event-list" id="events"><li class="empty">Waiting for observations…</li></ul></section>
+    </aside>
+    <main class="maincol">
+      <section class="panel"><h3 class="panel-title">Microscope field &nbsp;·&nbsp; Bright-field view <span class="field-hint">Drag to pan · Wheel to zoom · Click a cell</span></h3><div class="stage"><canvas id="world" aria-label="Amoeba culture slide. Drag to pan, scroll or pinch to zoom, click a cell to inspect it."></canvas><div class="clock" id="clock"></div><div class="cap" id="cap"></div></div></section>
+      <p class="fine" id="cycline">Cell cycle when well fed at this temperature: <b id="cyc"></b>. Reference value in this model: 44 h at 20 °C.</p>
+      <section class="data"><div><h2>Population over time (log scale)</h2><canvas id="chart" aria-label="Amoebae and prey counts over time on a log scale"></canvas></div><div><h2>Heritable traits, mean ± SD</h2><table><thead><tr><th>Trait</th><th>Start</th><th>Now</th></tr></thead><tbody id="traits"></tbody></table></div></section>
+      <details id="notes"><summary>About the biological model and assumptions</summary>
+        <ul>
+          <li>Structure and size: <i>Amoeba proteus</i> is about 0.2 to 0.3 mm across, sometimes up to 0.5 mm. A clear outer cortex surrounds a streaming core. The model starts cells at about 0.14 mm across.</li>
+          <li>Movement and sensing: pseudopods extend and cytoplasm flows into them, so the rest of the cell follows. Prey is found by a simplified chemotaxis model. There is no brain in the model: each new pseudopod points partly up the chemical gradient and partly along the cell's recent heading.</li>
+          <li>Feeding: amoebae can take food at different points on the surface, enclosing it in a membrane-bound food vacuole. Here, pseudopods wrap prey, compress it, and form a food vacuole. Digestion is represented by a timer.</li>
+          <li>Growth and division: the model represents binary fission after the cell has accumulated sufficient mass. Its temperature-dependent cycle is simplified and should not be treated as a measured prediction for an individual organism.</li>
+          <li>Inheritance: daughter cells copy six traits with small random changes. Cells that feed more successfully can divide more often, allowing traits to change over generations.</li>
+        </ul>
+        <p class="fine">This is an educational simulation. Speeds, food supply, prey behavior, starvation, digestion, and reproduction are simplified model assumptions. Results are not experimental observations and should not be cited as calibrated biological measurements.</p>
+      </details>
+    </main>
+  </div>
+</div>
+<script>
+
+/*SIM*/
+const DW=2400,DH=1600,CELL=100,GX=Math.ceil(DW/CELL),GY=Math.ceil(DH/CELL);
+const MAXA=70,MAXPREY=450;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const gauss=()=>{let u=0;for(let i=0;i<6;i++)u+=Math.random();return (u-3)*1.4142};
+const angd=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+const G0={podRate:1/40,podSpeed:2.2,sense:320,chemo:0.9,persist:0.6,girth:0.9};
+const GLIM={podRate:[1/150,1/10],podSpeed:[0.8,5],sense:[80,700],chemo:[0,2],persist:[0,1.2],girth:[0.45,1.4]};
+let S,TEMP=20,FOOD_RATE=1,SHOW_FOOD=true,SHOW_TRAILS=false,CURRENT_PRESET='balanced';
+function logEvent(message){if(!S)return;S.events.unshift({time:S.t,message});if(S.events.length>40)S.events.length=40;}
+/* cell cycle: 44 h at 20 C and 2926 h at 10 C (Rogerson 1980); log-linear between, Q10 = 2 above 20 C */
+function kOf(T){return T<=20?Math.exp(Math.log(2926/44)*(T-20)/10):Math.pow(2,(T-20)/10)}
+
+function mutate(g,sd){const n={};for(const k in g){const l=GLIM[k];n[k]=clamp(g[k]*(1+gauss()*sd),l[0],l[1])}return n}
+const costOf=g=>clamp(1+0.45*(g.podSpeed/2.2-1)+0.25*(g.sense/320-1)+0.3*(g.girth/0.9-1)+0.2*(g.podRate*40-1),0.6,3);
+const radiusOf=a=>70*Math.sqrt(a.mass);
+const cellIdx=(x,y)=>clamp((y/CELL)|0,0,GY-1)*GX+clamp((x/CELL)|0,0,GX-1);
+
+function newAmoeba(x,y,mass,g,gen){
+  return{id:S.nextId++,x,y,mass,g,gen,age:0,heading:rnd(0,6.283),pods:[],vacs:[],div:null,dead:false,trail:[],trailClock:0,
+    gran:Array.from({length:26},()=>{const r=Math.sqrt(Math.random()),t=rnd(0,6.283);return{u:Math.cos(t)*r,v:Math.sin(t)*r,s:rnd(0.6,1.4)}}),
+    cvPhase:Math.random(),cvPeriod:rnd(45,75),wob:rnd(0,100)};
+}
+function addPrey(type,x,y){S.prey.push({x,y,type,rad:type?12:8,mass:type?0.02:0.03,ang:rnd(0,6.283),spd:type?rnd(20,50):0,dead:false,held:false,dying:0,squeeze:0})}
+function spawnAlgae(){
+  let x=rnd(30,DW-30),y=rnd(30,DH-30);
+  if(S.prey.length>8&&Math.random()<0.6){
+    const p=S.prey[(Math.random()*S.prey.length)|0];
+    if(p.type===0){x=clamp(p.x+gauss()*40,20,DW-20);y=clamp(p.y+gauss()*40,20,DH-20)}
+  }
+  addPrey(0,x,y);
+}
+function init(preset=CURRENT_PRESET){
+  CURRENT_PRESET=preset;
+  const setups={
+    sparse:{cells:2,algae:36,swimmers:8},
+    balanced:{cells:2,algae:120,swimmers:30},
+    feeding:{cells:2,algae:210,swimmers:45},
+    crowded:{cells:5,algae:175,swimmers:42}
+  };
+  const cfg=setups[preset]||setups.balanced;
+  S={t:0,amoebae:[],prey:[],nextId:1,divs:0,eaten:0,starved:0,escaped:0,maxGen:0,grid:[],k:kOf(TEMP),hist:[],lastH:0,events:[],preset};
+  S.amoebae.push(newAmoeba(DW*0.36+rnd(-80,80),DH*0.42+rnd(-80,80),1.0,mutate(G0,0.08),0));
+  S.amoebae.push(newAmoeba(DW*0.64+rnd(-80,80),DH*0.58+rnd(-80,80),1.0,mutate(G0,0.08),0));
+  for(let i=2;i<cfg.cells;i++)S.amoebae.push(newAmoeba(rnd(220,DW-220),rnd(220,DH-220),1.0,mutate(G0,0.08),0));
+  for(let i=0;i<cfg.algae;i++)spawnAlgae();
+  for(let i=0;i<cfg.swimmers;i++)addPrey(1,rnd(30,DW-30),rnd(30,DH-30));
+  S.hist.push([0,S.amoebae.length,S.prey.length]);
+  logEvent('New '+preset+' culture started.');
+  document.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.preset===preset?'true':'false'));
+}
+function buildGrid(){
+  const g=new Array(GX*GY);for(let i=0;i<g.length;i++)g[i]=[];
+  for(const p of S.prey)if(!p.dead)g[cellIdx(p.x,p.y)].push(p);
+  S.grid=g;
+}
+function nearby(x,y,r,fn){
+  const x0=clamp(((x-r)/CELL)|0,0,GX-1),x1=clamp(((x+r)/CELL)|0,0,GX-1);
+  const y0=clamp(((y-r)/CELL)|0,0,GY-1),y1=clamp(((y+r)/CELL)|0,0,GY-1);
+  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const c=S.grid[j*GX+i];for(let k=0;k<c.length;k++)fn(c[k])}
+}
+function localR(a,th){
+  const R=radiusOf(a);
+  let extension=0;
+  // Use the strongest nearby protrusion rather than summing every arm. This
+  // keeps overlapping pseudopods from inflating the whole cell into a blob.
+  for(const p of a.pods){
+    const d=Math.abs(angd(th,p.phi));
+    const w=Math.max(0.28,p.w||0.48);
+    const taper=Math.exp(-0.5*(d/w)*(d/w));
+    const amount=(p.cup?0.62:1)*Math.max(0,p.L)*taper;
+    if(amount>extension)extension=amount;
+  }
+  // Regular pseudopods stay proportionate; feeding arms may reach farther,
+  // but still have a hard visual envelope relative to the cell body.
+  const limit=R*(a.cap?1.45:0.88);
+  return R+Math.min(limit,extension);
+}
+function gradient(a){
+  let gx=0,gy=0,sw=0;const R=a.g.sense,R2=R*R;
+  nearby(a.x,a.y,R,p=>{
+    const dx=p.x-a.x,dy=p.y-a.y,d2=dx*dx+dy*dy;
+    if(p.dead||d2>R2||d2<1)return;
+    const d=Math.sqrt(d2),w=1/(1+(d*d)/22500);
+    gx+=dx/d*w;gy+=dy/d*w;sw+=w;
+  });
+  return{gx,gy,sw};
+}
+function maybePod(a,dt){
+  if(a.pods.length>=3)return;
+  const rate=a.g.podRate*(a.pods.length===0?4:1);
+  if(Math.random()>rate*dt)return;
+  const gr=gradient(a),mag=Math.hypot(gr.gx,gr.gy),stren=Math.min(1,gr.sw*1.2);
+  let vx=Math.cos(a.heading)*a.g.persist,vy=Math.sin(a.heading)*a.g.persist;
+  if(mag>1e-6){vx+=gr.gx/mag*a.g.chemo*stren*1.6;vy+=gr.gy/mag*a.g.chemo*stren*1.6}
+  const nz=rnd(0,6.283);vx+=Math.cos(nz)*0.45;vy+=Math.sin(nz)*0.45;
+  const R=radiusOf(a);
+  a.pods.push({
+    phi:Math.atan2(vy,vx)+gauss()*0.15,
+    L:1.5,
+    max:R*a.g.girth*rnd(0.48,0.78),
+    state:0,t:0,hold:rnd(28,68),w:rnd(0.42,0.62)
+  });
+}
+function release(a,c){
+  c.prey.held=false;c.prey.squeeze=0;c.A.cup=false;c.B.cup=false;c.A.state=2;c.B.state=2;a.cap=null;
+}
+function startCapture(a,p,th){
+  p.held=true;p.squeeze=0;p.dying=0;
+  logEvent('Amoeba '+a.id+' began engulfing '+(p.type?'a swimming prey cell':'an algae particle')+'.');
+  for(const q of a.pods)q.state=2;
+  const A={phi:th-0.95,L:2,max:0,state:1,t:0,hold:1e9,w:0.3,cup:true};
+  const B={phi:th+0.95,L:2,max:0,state:1,t:0,hold:1e9,w:0.3,cup:true};
+  a.pods.push(A,B);
+  a.cap={prey:p,A,B,stage:0,t:0,d1:p.type?rnd(90,180):rnd(60,120),d2:p.type?rnd(180,480):rnd(60,180)};
+}
+function tickAmoeba(a,dt0,born){
+  const dt=dt0*S.k;
+  a.age+=dt;
+  const R=radiusOf(a),spd=a.g.podSpeed;
+  // metabolism, digestion, starvation
+  a.mass-=0.004*a.mass*costOf(a.g)*dt/3600;
+  for(const v of a.vacs){v.left-=dt;if(v.left<=0){a.mass+=v.m;v.fin=true}}
+  a.vacs=a.vacs.filter(v=>!v.fin);
+  if(a.mass<0.4){a.dead=true;S.starved++;logEvent('Amoeba '+a.id+' was lost after prolonged starvation.');if(a.cap)a.cap.prey.held=false;return}
+
+  if(a.div){
+    for(const p of a.pods)p.L-=spd*3*dt;
+    a.pods=a.pods.filter(p=>p.L>2);
+    a.div.p+=dt/a.div.dur;
+    if(a.div.p>=1){
+      if(S.amoebae.length+born.length>=MAXA){a.div.p=0.95;return}
+      const ax=Math.cos(a.div.ang),ay=Math.sin(a.div.ang),m=a.mass/2,sep=70*Math.sqrt(m)*1.05;
+      const kid=newAmoeba(clamp(a.x+ax*sep,60,DW-60),clamp(a.y+ay*sep,60,DH-60),m,mutate(a.g,0.05),a.gen+1);
+      kid.vacs=a.vacs.filter((_,i)=>i%2);a.vacs=a.vacs.filter((_,i)=>!(i%2));
+      a.x=clamp(a.x-ax*sep,60,DW-60);a.y=clamp(a.y-ay*sep,60,DH-60);
+      a.mass=m;a.g=mutate(a.g,0.05);a.gen++;a.age=0;a.div=null;a.pods=[];
+      born.push(kid);S.divs++;S.maxGen=Math.max(S.maxGen,a.gen);logEvent('Amoeba '+a.id+' completed binary fission; daughter '+kid.id+' entered generation '+kid.gen+'.');
+    }
+    return;
+  }
+  if(a.mass>=2.0&&a.age>=30*3600&&!a.cap&&S.amoebae.length+born.length<MAXA){a.div={p:0,ang:a.heading,dur:rnd(1500,2400)};return}
+
+  // prey in hand: two pseudopod arms close around it, squeeze it, then it becomes a food vacuole
+  if(a.cap){
+    const c=a.cap,p=c.prey,dx=p.x-a.x,dy=p.y-a.y,d=Math.hypot(dx,dy),th=Math.atan2(dy,dx);
+    c.t+=dt;
+    for(const q of a.pods)if(!q.cup)q.L-=spd*1.5*dt;
+    a.pods=a.pods.filter(q=>q.cup||q.L>2);
+    const Lc=Math.max(8,d+p.rad*1.3-R)/0.6;
+    if(c.stage===0){
+      const q=Math.min(1,c.t/c.d1),off=0.95-0.87*q;
+      c.A.phi=th-off;c.B.phi=th+off;
+      c.A.L=c.B.L=Math.max(2,Lc*Math.min(1,q*1.6));c.A.w=c.B.w=0.3+0.25*q;
+      if(c.t>=c.d1){
+        if(p.type===1&&Math.random()<0.25){release(a,c);p.ang=rnd(0,6.283);S.escaped++;logEvent('Swimming prey escaped amoeba '+a.id+'.')}
+        else{c.stage=1;c.t=0}
+      }
+    }else{
+      const q=Math.min(1,c.t/c.d2);
+      c.A.phi=th-0.08;c.B.phi=th+0.08;c.A.L=c.B.L=Lc;c.A.w=c.B.w=0.55;
+      p.squeeze=q;if(q>0.4)p.dying=1;
+      if(c.t>=c.d2){
+        p.dead=true;S.eaten++;logEvent('Amoeba '+a.id+' engulfed prey and formed a food vacuole.');
+        const left=p.type?rnd(180,1080):rnd(10800,16200);
+        a.vacs.push({left,total:left,m:p.mass*0.8,type:p.type,ang:th,dist:Math.min(1,d/R)});
+        release(a,c);
+      }
+    }
+    return;
+  }
+
+  maybePod(a,dt);
+  let vx=0,vy=0;
+  for(const p of a.pods){
+    const c=Math.cos(p.phi),s=Math.sin(p.phi);
+    if(p.state===0){p.L+=spd*dt;vx+=c*spd*0.55;vy+=s*spd*0.55;if(p.L>=p.max){p.L=p.max;p.state=1;p.t=0}}
+    else if(p.state===1){p.t+=dt;vx+=c*spd*0.3;vy+=s*spd*0.3;if(p.t>p.hold)p.state=2}
+    else p.L-=spd*1.5*dt;
+  }
+  const vm=Math.hypot(vx,vy),vmax=spd*0.75;
+  if(vm>vmax){vx*=vmax/vm;vy*=vmax/vm}
+  for(const p of a.pods){const f=vx*Math.cos(p.phi)+vy*Math.sin(p.phi);if(f>0)p.L-=f*dt}
+  a.pods=a.pods.filter(p=>p.L>2);
+  if(vm>0.2)a.heading+=angd(Math.atan2(vy,vx),a.heading)*Math.min(1,0.03*dt);
+  a.x=clamp(a.x+vx*dt,R,DW-R);a.y=clamp(a.y+vy*dt,R,DH-R);
+  a.trailClock+=dt;if(a.trailClock>=900){a.trail.push({x:a.x,y:a.y});if(a.trail.length>90)a.trail.shift();a.trailClock=0;}
+
+  // contact with prey starts a capture (amoebae have no mouth; any part of the surface can take food)
+  if(a.vacs.length<6){
+    const reach=R+R*a.g.girth*1.2+20;
+    nearby(a.x,a.y,reach,p=>{
+      if(a.cap||p.dead||p.held)return;
+      const dx=p.x-a.x,dy=p.y-a.y,d=Math.hypot(dx,dy),th=Math.atan2(dy,dx);
+      if(d<localR(a,th)+p.rad*0.3)startCapture(a,p,th);
+    });
+  }
+}
+function tickPrey(dt){
+  for(const p of S.prey){
+    if(p.type===1&&!p.held){
+      p.ang+=gauss()*0.5*Math.sqrt(dt);
+      p.x+=Math.cos(p.ang)*p.spd*dt;p.y+=Math.sin(p.ang)*p.spd*dt;
+      if(p.x<10||p.x>DW-10||p.y<10||p.y>DH-10){p.x=clamp(p.x,10,DW-10);p.y=clamp(p.y,10,DH-10);p.ang+=Math.PI}
+    }
+  }
+  const h=dt/3600;
+  let n=8*h*FOOD_RATE;while(n>0){if(Math.random()<Math.min(1,n)&&S.prey.length<MAXPREY)spawnAlgae();n-=1}
+  n=3*h*FOOD_RATE;while(n>0){if(Math.random()<Math.min(1,n)&&S.prey.length<MAXPREY)addPrey(1,rnd(30,DW-30),rnd(30,DH-30));n-=1}
+}
+function step(dt){
+  S.t+=dt;
+  tickPrey(dt);buildGrid();
+  const born=[];
+  for(const a of S.amoebae)tickAmoeba(a,dt,born);
+  const A=S.amoebae;
+  for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){
+    const a=A[i],b=A[j],dx=b.x-a.x,dy=b.y-a.y,min=(radiusOf(a)+radiusOf(b))*0.8,d2=dx*dx+dy*dy;
+    if(d2<min*min&&d2>0.01){const d=Math.sqrt(d2),push=(min-d)*0.01*dt/2;a.x-=dx/d*push;a.y-=dy/d*push;b.x+=dx/d*push;b.y+=dy/d*push}
+  }
+  S.amoebae=A.filter(a=>!a.dead).concat(born);
+  S.prey=S.prey.filter(p=>!p.dead);
+  const hr=Math.floor(S.t/3600);
+  if(hr>S.lastH){S.lastH=hr;S.hist.push([S.t,S.amoebae.length,S.prey.length]);if(S.hist.length>3000)S.hist=S.hist.filter((_,i)=>i%2===0)}
+}
+/*ENDSIM*/
+
+/* ---------- view ---------- */
+const $=id=>document.getElementById(id);
+const cv=$('world'),ctx=cv.getContext('2d',{alpha:false});
+if(!ctx){$('cap').textContent='This browser could not create a 2D canvas context. Try a current version of Chrome, Firefox, Safari, or Edge.';throw new Error('Canvas 2D context unavailable');}
+let VW=800,VH=500,dpr=1,fitZ=0.3,paused=false,rate=300,selected=null,lapse=300;
+const cam={x:DW/2,y:DH/2,z:0.3};
+const specks=Array.from({length:260},()=>({x:rnd(0,DW),y:rnd(0,DH),r:rnd(1,4),a:rnd(0.05,0.2)}));
+const NN=36;
+
+function clampCam(){
+  cam.z=clamp(cam.z,fitZ*0.9,5);
+  cam.x=clamp(cam.x,0,DW);cam.y=clamp(cam.y,0,DH);
+}
+function fit(){cam.x=DW/2;cam.y=DH/2;cam.z=fitZ}
+function resize(){
+  const r=cv.getBoundingClientRect();
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  VW=Math.max(1,r.width);VH=Math.max(1,r.height);
+  cv.width=Math.round(VW*dpr);cv.height=Math.round(VH*dpr);
+  const wasFit=Math.abs(cam.z-fitZ)<1e-6;
+  fitZ=Math.min(VW/DW,VH/DH)*0.92;
+  if(wasFit)fit();clampCam();
+  if(typeof draw==='function') draw(performance.now());
+}
+function zoomAt(mx,my,f){
+  const wx=cam.x+(mx-VW/2)/cam.z,wy=cam.y+(my-VH/2)/cam.z;
+  cam.z=clamp(cam.z*f,fitZ*0.9,5);
+  cam.x=wx-(mx-VW/2)/cam.z;cam.y=wy-(my-VH/2)/cam.z;clampCam();
+}
+const toWorld=(sx,sy)=>[cam.x+(sx-VW/2)/cam.z,cam.y+(sy-VH/2)/cam.z];
+
+/* pointer: drag to pan, wheel / pinch to zoom, tap to inspect */
+const ptrs=new Map();let travel=0,pinchD=0;
+const rel=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{
+  cv.setPointerCapture(e.pointerId);
+  const [x,y]=rel(e);ptrs.set(e.pointerId,{x,y});
+  if(ptrs.size===1)travel=0;
+  if(ptrs.size===2){const [p,q]=[...ptrs.values()];pinchD=Math.hypot(p.x-q.x,p.y-q.y)}
+});
+cv.addEventListener('pointermove',e=>{
+  const p=ptrs.get(e.pointerId);if(!p)return;
+  const [x,y]=rel(e);
+  if(ptrs.size===1){cam.x-=(x-p.x)/cam.z;cam.y-=(y-p.y)/cam.z;travel+=Math.abs(x-p.x)+Math.abs(y-p.y);clampCam()}
+  p.x=x;p.y=y;
+  if(ptrs.size===2){
+    const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(pinchD>0)zoomAt((a.x+b.x)/2,(a.y+b.y)/2,d/pinchD);
+    pinchD=d;travel+=10;
+  }
+});
+function endPtr(e){
+  const had=ptrs.size===1&&ptrs.has(e.pointerId);
+  const [x,y]=rel(e);
+  ptrs.delete(e.pointerId);pinchD=0;
+  if(had&&travel<6){
+    const [wx,wy]=toWorld(x,y);let best=null,bd=1e12;
+    for(const a of S.amoebae){const d=Math.hypot(a.x-wx,a.y-wy);if(d<radiusOf(a)*1.5&&d<bd){bd=d;best=a}}
+    selected=best;updateText();
+  }
+}
+cv.addEventListener('pointerup',endPtr);
+cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinchD=0});
+cv.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const [x,y]=rel(e);zoomAt(x,y,Math.exp(-e.deltaY*0.0015));
+},{passive:false});
+
+/* controls */
+const pauseBtn=$('pause');
+function setPause(v){paused=v;pauseBtn.textContent=paused?'Resume':'Pause'}
+pauseBtn.onclick=()=>setPause(!paused);
+$('zin').onclick=()=>zoomAt(VW/2,VH/2,1.5);
+$('zout').onclick=()=>zoomAt(VW/2,VH/2,1/1.5);
+$('zfit').onclick=fit;
+$('temp').oninput=e=>{TEMP=+e.target.value;S.k=kOf(TEMP);showTemp()};
+$('food-rate').oninput=e=>{FOOD_RATE=+e.target.value/100;$('food-rate-v').textContent=e.target.value+'%'};
+$('show-food').onchange=e=>{SHOW_FOOD=e.target.checked};
+$('show-trails').onchange=e=>{SHOW_TRAILS=e.target.checked};
+$('add-algae').onclick=()=>{if(S.prey.length>=MAXPREY){logEvent('Prey limit reached; remove or consume prey before adding more.');return;}const [x,y]=toWorld(VW/2+rnd(-VW*.28,VW*.28),VH/2+rnd(-VH*.28,VH*.28));addPrey(0,clamp(x,20,DW-20),clamp(y,20,DH-20));logEvent('Manually added an algae particle.');updateText();};
+$('add-swimmer').onclick=()=>{if(S.prey.length>=MAXPREY){logEvent('Prey limit reached; remove or consume prey before adding more.');return;}const [x,y]=toWorld(VW/2+rnd(-VW*.28,VW*.28),VH/2+rnd(-VH*.28,VH*.28));addPrey(1,clamp(x,20,DW-20),clamp(y,20,DH-20));logEvent('Manually added a swimming prey cell.');updateText();};
+$('add-cell').onclick=()=>{if(S.amoebae.length>=MAXA){logEvent('Amoeba population limit reached.');return;}const [x,y]=toWorld(VW/2+rnd(-VW*.2,VW*.2),VH/2+rnd(-VH*.2,VH*.2));const a=newAmoeba(clamp(x,90,DW-90),clamp(y,90,DH-90),1,mutate(G0,0.08),0);S.amoebae.push(a);selected=a;logEvent('Added amoeba '+a.id+' to the culture.');updateText();};
+$('step').onclick=()=>{setPause(true);step(60);draw(performance.now());updateText();};
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{init(b.dataset.preset);selected=null;fit();draw(performance.now());updateText();});
+$('focus-selected').onclick=()=>{if(!selected||!S.amoebae.includes(selected))return;cam.x=selected.x;cam.y=selected.y;cam.z=Math.max(cam.z,fitZ*2.1);clampCam();draw(performance.now());};
+$('clear-selected').onclick=()=>{selected=null;updateText();};
+$('export-data').onclick=()=>exportData();
+$('reset').onclick=()=>{init(CURRENT_PRESET);selected=null;fit();draw(performance.now());updateText()};
+document.querySelectorAll('#speeds button').forEach(b=>b.onclick=()=>{
+  rate=+b.dataset.r;
+  document.querySelectorAll('#speeds button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+});
+addEventListener('keydown',e=>{
+  if(e.code==='Space'&&!['BUTTON','INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)){e.preventDefault();setPause(!paused)}
+});
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(cv);
+else addEventListener('resize',resize);
+
+/* drawing */
+function smooth(pts){
+  const n=pts.length;ctx.beginPath();
+  ctx.moveTo((pts[n-1][0]+pts[0][0])/2,(pts[n-1][1]+pts[0][1])/2);
+  for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];ctx.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2)}
+  ctx.closePath();
+}
+function disc(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill()}
+function drawPrey(px,held){
+  for(const p of S.prey){
+    if(!!p.held!==held)continue;
+    const sc=1-0.45*(p.squeeze||0),dy=p.dying;
+    if(p.type===0){
+      const r=Math.max(p.rad*sc,1.6*px);
+      ctx.fillStyle=dy?'#9aa58a':'#86ad5a';disc(p.x,p.y,r);
+      ctx.lineWidth=1*px;ctx.strokeStyle=dy?'#66705a':'#4f7335';ctx.beginPath();ctx.arc(p.x,p.y,r,0,6.2832);ctx.stroke();
+      ctx.fillStyle=dy?'rgba(80,88,70,.5)':'rgba(60,95,40,.55)';disc(p.x-r*0.2,p.y-r*0.1,r*0.4);
+    }else{
+      const L=Math.max(p.rad*sc,1.4*px),c=Math.cos(p.ang),s=Math.sin(p.ang);
+      ctx.lineWidth=1*px;ctx.strokeStyle=dy?'rgba(100,100,80,.7)':'rgba(120,110,50,.8)';
+      ctx.beginPath();ctx.moveTo(p.x-c*L,p.y-s*L);
+      if(dy)ctx.lineTo(p.x-c*L*2.2,p.y-s*L*2.2);
+      else ctx.quadraticCurveTo(p.x-c*L*2+s*L*0.8,p.y-s*L*2-c*L*0.8,p.x-c*L*2.6,p.y-s*L*2.6);
+      ctx.stroke();
+      ctx.fillStyle=dy?'#a39f80':'#c4b45e';ctx.beginPath();ctx.ellipse(p.x,p.y,L,L*0.62,p.ang,0,6.2832);ctx.fill();
+    }
+    if(held){
+      ctx.lineWidth=1.3*px;ctx.strokeStyle='rgba(45,60,64,.65)';
+      ctx.beginPath();ctx.arc(p.x,p.y,p.rad*(1.4-0.45*(p.squeeze||0)),0,6.2832);ctx.stroke();
+    }
+  }
+}
+function inner(a,R,px,t,cx,cy,k){
+  /* granules, food vacuoles, nucleus, contractile vacuole; cx,cy,k allow the two lobes of a dividing cell */
+  ctx.fillStyle='rgba(55,68,66,.38)';
+  for(let i=0;i<a.gran.length;i++){
+    const g=a.gran[i];
+    disc(cx+g.u*R*0.6*k+Math.sin(t*0.0004*g.s+i)*3,cy+g.v*R*0.6*k+Math.cos(t*0.0003*g.s+i)*3,Math.max(1.6,0.9*px*2)*g.s);
+  }
+  for(const v of a.vacs){
+    const el=v.total-v.left,prog=clamp(el/v.total,0,1),tr=Math.min(900,v.total*0.4);
+    const f=0.35+(v.dist-0.35)*Math.max(0,1-el/tr);
+    const an=v.ang+Math.sin(el/4000)*0.6;
+    const col=v.type?'196,180,94':'110,150,80';
+    ctx.fillStyle=`rgba(${col},${0.85-0.5*prog})`;
+    disc(cx+Math.cos(an)*R*f*k,cy+Math.sin(an)*R*f*k,6*k+1);
+    ctx.lineWidth=0.8*px;ctx.strokeStyle='rgba(70,85,80,.55)';
+    ctx.beginPath();ctx.arc(cx+Math.cos(an)*R*f*k,cy+Math.sin(an)*R*f*k,6*k+1,0,6.2832);ctx.stroke();
+  }
+  const nx=cx-Math.cos(a.heading)*R*0.1*k+Math.sin(a.wob+t*0.0002)*R*0.04,ny=cy-Math.sin(a.heading)*R*0.1*k+Math.cos(a.wob+t*0.00017)*R*0.04;
+  ctx.fillStyle='rgba(88,100,108,.55)';disc(nx,ny,R*0.2*k);
+  ctx.fillStyle='rgba(50,60,68,.55)';disc(nx+R*0.03,ny-R*0.02,R*0.06*k);
+  const ph=((S.t/a.cvPeriod)+a.cvPhase)%1;
+  const pulse=lapse>600?0.5:(ph<0.85?ph/0.85:(1-ph)/0.15);
+  const bx=cx-Math.cos(a.heading)*R*0.5*k,by=cy-Math.sin(a.heading)*R*0.5*k;
+  ctx.fillStyle='rgba(240,247,248,.9)';disc(bx,by,R*0.09*k*pulse+0.5);
+  ctx.lineWidth=0.8*px;ctx.strokeStyle='rgba(70,90,96,.6)';ctx.beginPath();ctx.arc(bx,by,R*0.09*k*pulse+0.5,0,6.2832);ctx.stroke();
+}
+function drawDividing(a,R,px,t){
+  const p=clamp(a.div.p,0,1);
+  // Each daughter approaches sqrt(1/2) of the original radius so total
+  // cross-sectional area stays approximately constant during division.
+  const lobeR=R*(1-0.2929*p);
+  const sep=p*lobeR*0.94;
+  const pts=[];
+  for(let i=0;i<NN*2;i++){
+    const th=i/(NN*2)*6.2831853,c=Math.cos(th),sn=Math.sin(th);
+    // Outer envelope of two overlapping equal lobes. This creates a single
+    // continuous membrane with a gradually deepening cleavage furrow.
+    const radial=Math.sqrt(Math.max(0.01,lobeR*lobeR-sep*sep*sn*sn))+sep*Math.abs(c);
+    const organic=1+0.012*Math.sin(3*th+a.wob+t*0.00045)+0.009*Math.sin(5*th-a.wob+t*0.0007);
+    pts.push([a.x+c*radial*organic,a.y+sn*radial*organic]);
+  }
+  smooth(pts);
+  const grad=ctx.createRadialGradient(a.x-R*0.22,a.y-R*0.2,R*0.08,a.x,a.y,R*1.55);
+  grad.addColorStop(0,'rgba(229,239,232,.98)');
+  grad.addColorStop(0.72,'rgba(177,201,188,.98)');
+  grad.addColorStop(1,'rgba(118,153,139,.98)');
+  ctx.save();
+  ctx.fillStyle=grad;ctx.fill();
+  ctx.lineJoin='round';ctx.lineWidth=6.5*px;ctx.strokeStyle='rgba(255,255,255,.82)';ctx.stroke();
+  ctx.lineWidth=2.8*px;ctx.strokeStyle='rgba(31,55,57,.96)';ctx.stroke();
+  ctx.clip();
+  // Keep the internal structures inside the continuous dividing membrane.
+  inner(a,R,px,t,a.x,a.y,Math.max(0.72,lobeR/R));
+  if(p>0.28){
+    const ax=Math.cos(a.div.ang),ay=Math.sin(a.div.ang);
+    const nx=a.x+ax*sep*0.58,ny=a.y+ay*sep*0.58;
+    const fade=clamp((p-0.28)/0.45,0,1);
+    ctx.fillStyle=`rgba(88,100,108,${0.18*fade})`;disc(nx,ny,R*0.16);
+  }
+  ctx.restore();
+  // A faint waist line makes the cleavage furrow readable without drawing
+  // two separate cell borders.
+  if(p>0.38){
+    const ax=Math.cos(a.div.ang),ay=Math.sin(a.div.ang),nx=-ay,ny=ax;
+    const waist=Math.sqrt(Math.max(0.01,lobeR*lobeR-sep*sep));
+    ctx.beginPath();ctx.moveTo(a.x-nx*waist*0.72,a.y-ny*waist*0.72);
+    ctx.quadraticCurveTo(a.x+ax*R*0.025,a.y+ay*R*0.025,a.x+nx*waist*0.72,a.y+ny*waist*0.72);
+    ctx.lineWidth=1.1*px;ctx.strokeStyle='rgba(76,103,94,.22)';ctx.stroke();
+  }
+}
+function drawAmoeba(a,t){
+  const R=radiusOf(a),px=1/cam.z;
+  if(SHOW_TRAILS&&a.trail&&a.trail.length>1){
+    ctx.save();ctx.beginPath();ctx.moveTo(a.trail[0].x,a.trail[0].y);
+    for(let i=1;i<a.trail.length;i++)ctx.lineTo(a.trail[i].x,a.trail[i].y);
+    ctx.strokeStyle=a===selected?'rgba(45,93,132,.52)':'rgba(45,93,132,.12)';ctx.lineWidth=(a===selected?3:1.5)*px;ctx.lineCap='round';ctx.stroke();ctx.restore();
+  }
+  if(a.div){drawDividing(a,R,px,t);return}
+  const pts=[],ep=[];
+  for(let i=0;i<NN*2;i++){
+    const th=i/(NN*2)*6.2831853,c=Math.cos(th),sn=Math.sin(th);
+    let r=localR(a,th);
+    // Slow, low-amplitude membrane undulation: irregular but not jittery.
+    r*=1+0.022*Math.sin(2*th+a.wob+t*0.00032)
+        +0.018*Math.sin(3*th-a.wob*1.2+t*0.00048)
+        +0.009*Math.sin(5*th+a.wob*0.7-t*0.00027);
+    pts.push([a.x+c*r,a.y+sn*r]);
+    const er=Math.max(R*0.42,r-13);
+    ep.push([a.x+c*er,a.y+sn*er]);
+  }
+  smooth(pts);
+  const grad=ctx.createRadialGradient(a.x-R*0.28,a.y-R*0.32,R*0.08,a.x,a.y,R*1.55);
+  grad.addColorStop(0,'rgba(244,249,245,1)');
+  grad.addColorStop(0.58,'rgba(188,211,196,1)');
+  grad.addColorStop(1,'rgba(116,157,137,1)');
+  ctx.save();
+  ctx.fillStyle=grad;ctx.fill();
+  ctx.lineJoin='round';ctx.lineWidth=7*px;ctx.strokeStyle='rgba(255,255,255,.96)';ctx.stroke();
+  ctx.lineWidth=2.8*px;ctx.strokeStyle='rgba(31,55,57,.96)';ctx.stroke();
+  ctx.clip();
+  smooth(ep);ctx.fillStyle='rgba(111,151,137,.17)';ctx.fill();
+  inner(a,R,px,t,a.x,a.y,1);
+  // A soft inner highlight gives the membrane a translucent, wet appearance.
+  ctx.beginPath();ctx.ellipse(a.x-R*0.18,a.y-R*0.25,R*0.34,R*0.13,-0.55,0,6.2832);
+  ctx.fillStyle='rgba(255,255,255,.12)';ctx.fill();
+  ctx.restore();
+  if(a===selected){
+    ctx.setLineDash([6*px,5*px]);ctx.lineWidth=1.2*px;ctx.strokeStyle='rgba(45,93,132,.9)';
+    ctx.beginPath();ctx.arc(a.x,a.y,R*1.9,0,6.2832);ctx.stroke();ctx.setLineDash([]);
+  }
+}
+function scaleBar(){
+  const opts=[10,20,50,100,200,500,1000];
+  let L=opts[0];for(const o of opts)if(o*cam.z<=170)L=o;
+  const w=L*cam.z,x=VW-16-w,y=VH-20;
+  ctx.fillStyle='#1c2a2d';ctx.fillRect(x,y,w,2);ctx.fillRect(x,y-4,1.5,10);ctx.fillRect(x+w-1.5,y-4,1.5,10);
+  ctx.font='12px "IBM Plex Sans",system-ui,sans-serif';ctx.textAlign='right';
+  ctx.shadowColor='rgba(255,255,255,.9)';ctx.shadowBlur=4;
+  ctx.fillText(L>=1000?'1 mm':L+' µm',VW-16,y-9);
+  ctx.shadowBlur=0;ctx.textAlign='left';
+}
+function draw(t){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#a3afae';ctx.fillRect(0,0,VW,VH);
+  ctx.setTransform(dpr*cam.z,0,0,dpr*cam.z,dpr*(VW/2-cam.x*cam.z),dpr*(VH/2-cam.y*cam.z));
+  const g=ctx.createRadialGradient(DW/2,DH/2,100,DW/2,DH/2,1500);
+  g.addColorStop(0,'#eef2ef');g.addColorStop(1,'#c8d4d0');
+  ctx.fillStyle=g;ctx.fillRect(0,0,DW,DH);
+  for(const s of specks){ctx.fillStyle=`rgba(90,102,102,${s.a})`;disc(s.x,s.y,s.r)}
+  const px=1/cam.z;
+  if(SHOW_FOOD)drawPrey(px,false);
+  for(const a of S.amoebae)drawAmoeba(a,t);
+  if(SHOW_FOOD)drawPrey(px,true);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  scaleBar();
+}
+
+/* text readouts */
+const TRAITS=[
+  ['Pseudopod starts per min',g=>g.podRate*60,2],
+  ['Extension speed, µm/s',g=>g.podSpeed,2],
+  ['Sensing range, µm',g=>g.sense,0],
+  ['Chemotactic weight',g=>g.chemo,2],
+  ['Heading memory',g=>g.persist,2],
+  ['Pseudopod reach, × radius',g=>g.girth,2]
+];
+function buildTraits(){
+  $('traits').innerHTML=TRAITS.map((t,i)=>`<tr><th scope="row">${t[0]}</th><td>${t[1](G0).toFixed(t[2])}</td><td id="tr${i}">-</td></tr>`).join('');
+}
+function showTemp(){
+  const h=44/kOf(TEMP);
+  $('tempv').textContent=TEMP+' °C';
+  $('cyc').textContent=h<96?'about '+h.toFixed(0)+' h':'about '+(h/24).toFixed(0)+' days';
+}
+const ch=$('chart'),cc=ch.getContext('2d');
+function drawChart(){
+  const r=ch.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(120,r.height);
+  if(ch.width!==Math.round(w*dpr)||ch.height!==Math.round(h*dpr)){ch.width=Math.round(w*dpr);ch.height=Math.round(h*dpr)}
+  const c=cc;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+  const L=38,B=22,T=8,RR=10,pw=w-L-RR,ph=h-T-B;
+  const tmax=Math.max(2*86400,S.t),X=t=>L+t/tmax*pw,Y=v=>T+ph-Math.log10(Math.max(1,v))/3*ph;
+  c.font='11px "IBM Plex Sans",system-ui,sans-serif';c.lineWidth=1;
+  c.fillStyle='#5b6e71';c.strokeStyle='#cfd8d8';c.textAlign='right';
+  for(const v of [1,10,100,1000]){c.beginPath();c.moveTo(L,Math.round(Y(v))+.5);c.lineTo(L+pw,Math.round(Y(v))+.5);c.stroke();c.fillText(v,L-5,Y(v)+4)}
+  c.textAlign='center';
+  const step=Math.ceil(tmax/86400/8);
+  for(let d=0;d*86400<=tmax;d+=step){c.fillText(d,X(d*86400),h-6)}
+  c.textAlign='left';c.fillText('days',L+pw-24,h-6);
+  const line=(k,col)=>{
+    c.beginPath();S.hist.forEach((q,i)=>{i?c.lineTo(X(q[0]),Y(q[k])):c.moveTo(X(q[0]),Y(q[k]))});
+    c.lineTo(X(S.t),Y(k===1?S.amoebae.length:S.prey.length));
+    c.strokeStyle=col;c.lineWidth=1.8;c.stroke();
+  };
+  line(2,'#6b9a3f');line(1,'#2d5d84');
+  c.fillStyle='#2d5d84';c.fillText('Amoebae',L+8,T+12);
+  c.fillStyle='#6b9a3f';c.fillText('Prey',L+70,T+12);
+}
+function formatSimTime(seconds){
+  const d=Math.floor(seconds/86400),h=Math.floor((seconds%86400)/3600),m=Math.floor((seconds%3600)/60);
+  return 'D'+d+' '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+}
+function renderEvents(){
+  const el=$('events');if(!el)return;
+  if(!S.events.length){el.innerHTML='<li class="empty">No notable events yet. Keep the culture running to observe feeding and division.</li>';return;}
+  el.innerHTML=S.events.slice(0,12).map(e=>'<li><time>'+formatSimTime(e.time)+'</time><span>'+e.message+'</span></li>').join('');
+}
+function renderInspector(){
+  const el=$('inspector');if(!el)return;
+  if(!selected||!S.amoebae.includes(selected)){el.className='inspector-empty';el.textContent='Select an amoeba on the slide to inspect its state, size, age, and traits.';return;}
+  const a=selected;
+  const state=a.div?'Dividing':a.cap?(a.cap.stage===0?'Engulfing prey':'Processing prey'):'Crawling / sensing';
+  const age=(a.age/3600).toFixed(1)+' h',diam=(2*radiusOf(a)).toFixed(0)+' µm';
+  el.className='';
+  el.innerHTML='<strong>Amoeba '+a.id+'</strong> · Generation '+a.gen+'<div class="inspect-grid">'+
+    '<div><dt>Current state</dt><dd>'+state+'</dd></div>'+
+    '<div><dt>Body diameter</dt><dd>'+diam+'</dd></div>'+
+    '<div><dt>Age</dt><dd>'+age+'</dd></div>'+
+    '<div><dt>Relative mass</dt><dd>'+a.mass.toFixed(2)+' / 2.00</dd></div>'+
+    '<div><dt>Food vacuoles</dt><dd>'+a.vacs.length+'</dd></div>'+
+    '<div><dt>Active pseudopods</dt><dd>'+a.pods.filter(p=>!p.cup).length+'</dd></div>'+
+    '<div><dt>Sensing range</dt><dd>'+a.g.sense.toFixed(0)+' µm</dd></div>'+
+    '<div><dt>Extension speed</dt><dd>'+a.g.podSpeed.toFixed(2)+' µm/s</dd></div></div>';
+}
+function exportData(){
+  const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['record_type','time_seconds','time_label','amoebae','prey','divisions','eaten','escaped','starved','details']];
+  for(const h of S.hist)rows.push(['population',h[0],formatSimTime(h[0]),h[1],h[2],'','','','','']);
+  rows.push(['current',S.t,formatSimTime(S.t),S.amoebae.length,S.prey.length,S.divs,S.eaten,S.escaped,S.starved,'']);
+  for(const e of S.events)rows.push(['event',e.time,formatSimTime(e.time),'','','','','','',e.message]);
+  const csv=rows.map(r=>r.map(csvCell).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='petri-world-observations.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function updateText(){
+  const d=Math.floor(S.t/86400),h=Math.floor((S.t%86400)/3600),m=Math.floor((S.t%3600)/60);
+  $('clock').textContent=`Day ${d}, ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  $('n-a').textContent=S.amoebae.length;$('n-p').textContent=S.prey.length;
+  $('n-d').textContent=S.divs;$('n-s').textContent=S.starved;$('n-e').textContent=S.escaped;$('n-g').textContent=S.maxGen;
+  renderInspector();renderEvents();
+  const A=S.amoebae;
+  TRAITS.forEach((t,i)=>{
+    const el=$('tr'+i);if(!el||!A.length)return;
+    const vals=A.map(a=>t[1](a.g)),mu=vals.reduce((x,y)=>x+y,0)/vals.length;
+    const sd=Math.sqrt(vals.reduce((x,y)=>x+(y-mu)*(y-mu),0)/vals.length);
+    el.textContent=mu.toFixed(t[2])+' ± '+sd.toFixed(t[2]);
+  });
+  drawChart();
+  const a=selected,cap=$('cap');
+  if(!a){cap.textContent='';return}
+  if(a.dead||!A.includes(a)){cap.textContent='Amoeba '+a.id+' is gone.';return}
+  const state=a.div?'dividing':a.cap?(a.cap.stage===0?'wrapping prey with two pseudopods':'squeezing prey'):'crawling';
+  cap.innerHTML=`Amoeba ${a.id}, generation ${a.gen}, ${state}. Body ${(2*radiusOf(a)).toFixed(0)} µm across, mass ${a.mass.toFixed(2)} (divides at 2.0).`+
+    ` ${a.vacs.length} food vacuole${a.vacs.length===1?'':'s'}, ${a.pods.filter(p=>!p.cup).length} pseudopod${a.pods.length===1?'':'s'}.`+
+    `<br>Senses ${a.g.sense.toFixed(0)} µm, chemotactic weight ${a.g.chemo.toFixed(2)}, extends at ${a.g.podSpeed.toFixed(2)} µm/s.`;
+}
+
+showTemp();buildTraits();
+init('balanced');
+resize();fit();
+$('food-rate-v').textContent='100%';
+requestAnimationFrame(()=>{resize();fit();draw(performance.now());updateText();});
+draw(performance.now());
+updateText();
+let last=performance.now(),frame=0;
+function loop(now){
+  const dtReal=Math.min(0.05,(now-last)/1000);last=now;
+  if(!paused){
+    const spf=rate*dtReal;lapse=rate;
+    const ticks=clamp(Math.ceil(spf/3),1,120),dt=spf/ticks;
+    for(let i=0;i<ticks;i++)step(dt);
+  }
+  draw(now);
+  if(frame++%8===0)updateText();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>
